@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Airport Scheduling Demo</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 2em; }
+        button { margin: 0.5em 0.5em 0.5em 0; padding: 8px 15px; border: 1px solid #ccc; background-color: #eee; cursor: pointer; border-radius: 4px; }
+        button:hover { background-color: #ddd; }
+        textarea { width: 100%; height: 120px; }
+        pre { background: #f4f4f4; padding: 1em; border-radius: 4px; overflow-x: auto; }
+        form { background: #f9f9f9; padding: 1.5em; border: 1px solid #e0e0e0; border-radius: 6px; }
+        label { display: block; margin-bottom: 0.8em; font-weight: bold; }
+        input[type="number"], select { padding: 8px; border: 1px solid #ccc; border-radius: 4px; margin-left: 0.5em; }
+    </style>
+</head>
+<body>
+    <h1>Airport Scheduling Demo</h1>
+
+    <h2>Core Operations</h2>
+    <p>
+        <button onclick="loadFlights()">1. Load Stress Test Flights</button>
+        <button onclick="runSchedule('FCFS')">2. Run FCFS</button>
+        <button onclick="runSchedule('SJF')">3. Run SJF</button>
+        <button onclick="runSchedule('Priority')">4. Run Priority</button>
+        <button onclick="runSchedule('Round Robin')">5. Run Round Robin</button>
+        <button onclick="runSchedule('Multilevel Queue')">6. Run Multilevel Queue</button>
+    </p>
+
+    <h2>Dynamic Rescheduling</h2>
+    <form onsubmit="addEmergency(event)">
+        <h3>Add Late Emergency Flight</h3>
+        <p>
+            This sends a high-priority (Priority 1) flight at time 0 and reschedules the whole queue.
+        </p>
+        <label>Turnaround Time (min): <input type="number" id="turnaround" value="8" min="1"></label>
+        <label>Algorithm to use for Reschedule:
+            <select id="algorithm">
+                <option value="Priority">Priority</option>
+                <option value="FCFS">FCFS</option>
+                <option value="Round Robin">Round Robin</option>
+                <option value="Multilevel Queue">Multilevel Queue</option>
+            </select>
+        </label>
+        <button type="submit">Add & Reschedule</button>
+    </form>
+
+    <h2>API Response Output</h2>
+    <pre id="output">Click a button to see the API response here.</pre>
+
+    <script>
+        // Base URL for your Flask app
+        const API_BASE_URL = 'http://127.0.0.1:5000/api';
+        
+        function showOutput(data) {
+            document.getElementById('output').textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+        }
+
+        // SCENARIO 1: Loads the complex, expanded flight dataset
+        function loadFlights() {
+            showOutput('Loading flights...');
+            fetch(`${API_BASE_URL}/flights`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify([
+                    {"arrival_time": 5, "turnaround_time": 4, "priority_level": 1, "flight_type": "emergency"},
+                    {"arrival_time": 25, "turnaround_time": 3, "priority_level": 1, "flight_type": "emergency"},
+                    {"arrival_time": 10, "turnaround_time": 10, "priority_level": 2, "flight_type": "international"},
+                    {"arrival_time": 12, "turnaround_time": 8, "priority_level": 2, "flight_type": "international"},
+                    {"arrival_time": 18, "turnaround_time": 12, "priority_level": 2, "flight_type": "international"},
+                    {"arrival_time": 35, "turnaround_time": 15, "priority_level": 2, "flight_type": "international"},
+                    {"arrival_time": 9, "turnaround_time": 3, "priority_level": 3, "flight_type": "domestic"},
+                    {"arrival_time": 11, "turnaround_time": 2, "priority_level": 3, "flight_type": "domestic"},
+                    {"arrival_time": 15, "turnaround_time": 5, "priority_level": 3, "flight_type": "domestic"},
+                    {"arrival_time": 20, "turnaround_time": 4, "priority_level": 3, "flight_type": "domestic"},
+                    {"arrival_time": 21, "turnaround_time": 2, "priority_level": 3, "flight_type": "domestic"},
+                    {"arrival_time": 28, "turnaround_time": 3, "priority_level": 3, "flight_type": "domestic"},
+                    {"arrival_time": 29, "turnaround_time": 1, "priority_level": 3, "flight_type": "domestic"},
+                    {"arrival_time": 15, "turnaround_time": 4, "priority_level": 2, "flight_type": "international"},
+                    {"arrival_time": 15, "turnaround_time": 6, "priority_level": 3, "flight_type": "domestic"},
+                    {"arrival_time": 50, "turnaround_time": 5, "priority_level": 2, "flight_type": "international"}
+                ])
+            })
+            .then(r => r.json())
+            .then(showOutput)
+            .catch(e => showOutput('Error loading flights: ' + e));
+        }
+
+        // SCENARIOS 2-6: Runs the selected scheduling algorithm
+        function runSchedule(algo) {
+            showOutput(`Running ${algo} schedule...`);
+            // Use encodeURIComponent to handle spaces in 'Round Robin' and 'Multilevel Queue'
+            fetch(`${API_BASE_URL}/schedule/${encodeURIComponent(algo)}`)
+                .then(r => {
+                    if (!r.ok) {
+                        return r.json().then(data => { throw new Error(data.error || r.statusText); });
+                    }
+                    return r.json();
+                })
+                .then(showOutput)
+                .catch(e => showOutput('Scheduling Error: ' + e));
+        }
+
+        // SCENARIO 7: Adds an emergency flight and reschedules
+        function addEmergency(e) {
+            e.preventDefault();
+            const turnaround = document.getElementById('turnaround').value;
+            const algorithm = document.getElementById('algorithm').value;
+            showOutput(`Adding emergency flight and rescheduling using ${algorithm}...`);
+
+            fetch(`${API_BASE_URL}/reschedule/emergency`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ turnaround_time: Number(turnaround), algorithm })
+            })
+            .then(r => {
+                if (!r.ok) {
+                    return r.json().then(data => { throw new Error(data.error || r.statusText); });
+                }
+                return r.json();
+            })
+            .then(showOutput)
+            .catch(e => showOutput('Emergency Reschedule Error: ' + e));
+        }
+    </script>
+</body>
+</html>

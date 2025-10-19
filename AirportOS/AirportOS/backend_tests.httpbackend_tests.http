@@ -1,0 +1,71 @@
+# -------------------------------------------------------------------
+# SCENARIO 1: LOAD EXPANDED STRESS TEST FLIGHTS (POST)
+# Clears the current list and loads 16 flights with various priorities and arrival times.
+
+POST http://127.0.0.1:5000/api/flights
+Content-Type: application/json
+
+[
+    {"arrival_time": 5, "turnaround_time": 4, "priority_level": 1, "flight_type": "emergency"},
+    {"arrival_time": 25, "turnaround_time": 3, "priority_level": 1, "flight_type": "emergency"},
+    {"arrival_time": 10, "turnaround_time": 10, "priority_level": 2, "flight_type": "international"},
+    {"arrival_time": 12, "turnaround_time": 8, "priority_level": 2, "flight_type": "international"},
+    {"arrival_time": 18, "turnaround_time": 12, "priority_level": 2, "flight_type": "international"},
+    {"arrival_time": 35, "turnaround_time": 15, "priority_level": 2, "flight_type": "international"},
+    {"arrival_time": 9, "turnaround_time": 3, "priority_level": 3, "flight_type": "domestic"},
+    {"arrival_time": 11, "turnaround_time": 2, "priority_level": 3, "flight_type": "domestic"},
+    {"arrival_time": 15, "turnaround_time": 5, "priority_level": 3, "flight_type": "domestic"},
+    {"arrival_time": 20, "turnaround_time": 4, "priority_level": 3, "flight_type": "domestic"},
+    {"arrival_time": 21, "turnaround_time": 2, "priority_level": 3, "flight_type": "domestic"},
+    {"arrival_time": 28, "turnaround_time": 3, "priority_level": 3, "flight_type": "domestic"},
+    {"arrival_time": 29, "turnaround_time": 1, "priority_level": 3, "flight_type": "domestic"},
+    {"arrival_time": 15, "turnaround_time": 4, "priority_level": 2, "flight_type": "international"},
+    {"arrival_time": 15, "turnaround_time": 6, "priority_level": 3, "flight_type": "domestic"},
+    {"arrival_time": 50, "turnaround_time": 5, "priority_level": 2, "flight_type": "international"}
+]
+
+###
+
+# -------------------------------------------------------------------
+# SCENARIO 2: RUN FCFS SCHEDULING (GET)
+# This confirms the schedule using the large dataset.
+
+GET http://127.0.0.1:5000/api/schedule/FCFS
+
+###
+
+# -------------------------------------------------------------------
+# SCENARIO 3: RUN PRIORITY SCHEDULING (GET)
+# This confirms your Priority algorithm is working, prioritizing E1/E2.
+
+GET http://127.0.0.1:5000/api/schedule/Priority
+
+###
+
+# -------------------------------------------------------------------
+# SCENARIO 4: RUN ROUND ROBIN SCHEDULING (GET)
+# This confirms the Round Robin algorithm (using the default quantum of 10).
+
+GET http://127.0.0.1:5000/api/schedule/Round%20Robin
+
+###
+
+# -------------------------------------------------------------------
+# SCENARIO 5: RUN MULTILEVEL QUEUE SCHEDULING (GET)
+# This confirms the complex Multilevel Queue logic is working.
+
+GET http://127.0.0.1:5000/api/schedule/Multilevel%20Queue
+
+###
+
+# -------------------------------------------------------------------
+# SCENARIO 6: ADD A NEW LATE EMERGENCY FLIGHT & RESCHEDULE (POST)
+# This tests the dynamic rescheduling feature using the existing schedule.
+
+POST http://127.0.0.1:5000/api/reschedule/emergency
+Content-Type: application/json
+
+{
+    "turnaround_time": 8, 
+    "algorithm": "Priority"
+}
